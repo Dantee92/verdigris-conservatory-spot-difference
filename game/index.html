@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Verdigris Conservatory — Forged Glasshouse Atlas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%230e4f43'/%3E%3Ccircle cx='50' cy='50' r='26' fill='none' stroke='%23f2b134' stroke-width='9'/%3E%3C/svg%3E">
+<meta name="description" content="A spot-the-difference hunt through 28 glasshouse plates hiding 230 forgeries in 12 kinds, across 4 modes and 4 seasons.">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #06231d;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="The Verdigris Conservatory: compare the original and forged glass plates and click every difference you find"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
