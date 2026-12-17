@@ -12,8 +12,8 @@ export const TUTORIAL_STEPS = [
     body: 'Click or tap a difference on either panel. A gold ring seals it on both. The counter up top tells you how many remain.',
   },
   {
-    title: '3 · Twelve tricks to learn',
-    body: 'Things vanish, appear, repaint, resize, shift, tilt, pattern, double, glow, change number, swap, or lose their shadow. Hints (H) breathe around one forgery when you are stuck.',
+    title: '3 · Fourteen tricks, six modes',
+    body: 'Things vanish, appear, repaint, resize, shift, tilt, pattern, double, glow, change number, swap, lose their shadow, hang upside-down, or ghost pale. Six modes: Expedition, Blitz, Zen, Mirror Daily, the 8-plate Marathon chain, and Relay, where the baton alternates panels every find.',
   },
 ];
 
@@ -26,6 +26,10 @@ export const CURATOR_TIPS = [
   'Curator tip: colours that sing too loudly were probably repainted.',
   'Curator tip: in Mirror Daily, left and right trade places. Slow down.',
   'Curator tip: a combo multiplies points — three finds in a row is ×3.',
+  'Curator tip: Marathon legs bank +25s and a hint — spend time early, earn it back.',
+  'Curator tip: in Relay, mark only the panel holding the baton. It passes every find.',
+  'Curator tip: a Ghosted forgery fades pale inside a dashed halo. Look for the ring.',
+  'Curator tip: an Upside-Down forgery hangs head-down. Gravity is your witness.',
 ];
 
 /** The tip for a given plate and elapsed time, rotating every 14 seconds. */

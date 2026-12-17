@@ -7,6 +7,7 @@ import { drawBackdrop, drawPanelFrame } from './painters.js';
 import { drawProp } from './propArt.js';
 import { forgeryForProp } from './differences.js';
 import { drawSeasonTint, drawSeasonParticles } from './seasons.js';
+import { drawForeground } from './foreground.js';
 import { drawMarker } from './juice.js';
 import { PANEL_LEFT, PANEL_RIGHT } from './layout.js';
 import { currentMode } from './state.js';
@@ -69,6 +70,12 @@ export function forgedProp(prop, forgery, scene) {
       [p.color, p.color2] = [prop.color2, prop.color];
       break;
     }
+    case 'inverted':
+      p.rot = (prop.rot || 0) + Math.PI;
+      break;
+    case 'faded':
+      variant.faded = true;
+      break;
     default:
       break;
   }
@@ -116,6 +123,8 @@ export function drawPanel(ctx, game, rect, side, season, time) {
     if (draw.extra) paint(draw.extra, {});
   });
 
+  // v2 foreground density layer — identical on both panels by seed.
+  drawForeground(ctx, scene, rect.x, rect.y, rect.w, rect.h, time, game.stats.settings.reducedMotion);
   drawSeasonTint(ctx, season, rect.x, rect.y, rect.w, rect.h);
   drawSeasonParticles(ctx, season, rect.x, rect.y, rect.w, rect.h, time, game.stats.settings.reducedMotion);
   ctx.restore();

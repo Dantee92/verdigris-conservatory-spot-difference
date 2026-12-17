@@ -9,31 +9,39 @@ plate in the atlas hangs as a pair: the **original** on the left, a
 **forgery** on the right. Somewhere between the two, a forger has been at
 work — find every change and seal it with a gold ring on both panels.
 
-**28 scenes · 230 forgeries · 12 kinds of forgery · 4 modes · 4 seasons ·
-24 curator medals**
+**44 scenes · 404 forgeries · 14 kinds of forgery · 6 modes · 4 seasons ·
+40 curator medals** — v2 adds the Crown Wing and Midnight Vault (16 new
+plates), the Marathon chain and Relay baton modes, two new forgery kinds,
+and a dense foreground layer of garlands, vines, hedges and motes.
 
 Built for the make.fun bounty
 [best-spot-the-difference-game-20261216-0400](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400).
 
 ## The atlas
 
-28 hand-named plates across four wings — from the *Palm Court at Dawn* and
-the *Coral Reef Orangery* to the *Night Market Lanterns*, the *Aurora
-Fjord Camp*, *The Forger's Own Study* and the *Grand Verdigris Dome*.
-Each plate is painted procedurally on canvas from its own seed and
-palette: layered skies, distant skylines, glasshouse ribs, and about
-sixty countable objects (palms, lanterns, boats, signs, cats…) that the
-forger can tamper with. Early plates hide 6 forgeries; the vault plates
-hide 10 — **230 registered differences** in all.
+44 hand-named plates across six wings — from the *Palm Court at Dawn* and
+the *Coral Reef Orangery* through the v2 **Crown Wing** (*Sunken Bell
+Orangery*, *Velvet Night Bazaar*, *Aurora Ice Cathedral*…) and
+**Midnight Vault** (*Firefly Cathedral Marsh*, *Venetian Mask Canal*,
+*The Forger's Crown Study*) to *The Crown Verdigris Dome*. Each plate is
+painted procedurally on canvas from its own seed and palette: layered
+skies, distant skylines, glasshouse ribs, about a hundred countable
+objects (palms, lanterns, boats, signs, cats…) the forger can tamper
+with, and a foreground of bunting garlands, corner vines with lanterns,
+a silhouette hedge and drifting motes — identical on both panels, so it
+hides forgeries without ever being one. Early plates hide 6 forgeries;
+Crown Vault plates hide 12 — **404 registered differences** in all.
 
-## The forger's twelve tricks
+## The forger's fourteen tricks
 
 Vanished · Smuggled In · Repainted · Grown or Shrunk · Shifted · Tilted ·
 Patterned · Doubled · Shadow Trick · Lantern Glow · Wrong Number ·
-Swapped. Every forgery is registered against the object it changed, so
-what is hidden is exactly what the counter counts.
+Swapped · **Upside-Down** (hung head-down) · **Ghosted** (faded pale
+inside a dashed halo). Every forgery is registered against the object it
+changed, so what is hidden is exactly what the counter counts — and the
+curator's codex quotes a field-guide lesson after every find.
 
-## Four ways to hunt
+## Six ways to hunt
 
 - **Expedition** — walk the atlas plate by plate, three hints, stars for
   clean hunts.
@@ -41,6 +49,14 @@ what is hidden is exactly what the counter counts.
 - **Zen Garden** — no clock, no penalties, endless hints.
 - **Mirror Daily** — today's plate with the forged panel flipped in a
   mirror. Trust nothing sideways.
+- **Marathon** — eight plates chained back to back under one shared
+  480-second clock, seeded daily, always ending on a 12-forgery Crown
+  Vault plate. Each cleared leg banks +25s, a hint and +500; finishing
+  pays +10 per second to spare.
+- **Relay** — a brass baton stands on one panel and passes to the other
+  with every find. Mark only where the baton stands: a real forgery on
+  the wrong panel is a fumble (−3s, combo broken). 150 seconds, +6s per
+  clean pass, streak bonuses for perfect alternation.
 
 The conservatory also re-glazes itself with the seasons — spring petals,
 summer sun-motes, autumn leaves, winter snow — each with its own event
@@ -56,7 +72,7 @@ are stuck. Hold the magnifier (Z) to lean closer to the glass at 1.9×.
 - Mouse / touch — mark a forgery, press buttons
 - Arrow keys + Enter — move the reticle and mark by keyboard (Tab swaps panel)
 - H — hint · Z — magnifier · P — pause/settings · M — mute · Esc — atlas map
-- 1–4 on the map — choose a mode · S — change season
+- 1–6 on the map — choose a mode (5 starts the Marathon) · S — change season
 
 Progress, plate stars, medals and settings persist in `localStorage`.
 Settings include sound, soundtrack, reduced motion, and marker style
@@ -64,11 +80,14 @@ Settings include sound, soundtrack, reduced motion, and marker style
 
 ## Screenshots
 
-- `screenshots/1-cover.jpg` — mid-hunt on the Grand Verdigris Dome,
-  4 found, 6 left
-- `screenshots/2-map.jpg` — the atlas map: 4 modes, 28 plates
-- `screenshots/3-hard.jpg` — Blitz on The Forger's Own Study, 18s left
-- `screenshots/4-win.jpg` — plate cleared, five stars, new medals
+- `screenshots/1-cover.jpg` — Marathon leg 6 on the Crown Verdigris
+  Dome, 5 found, 7 left, census in the header
+- `screenshots/2-map.jpg` — the atlas map: 6 modes, census badges,
+  today's marathon route, 44 plates
+- `screenshots/3-hard.jpg` — Relay on The Forger's Crown Study, baton
+  on the forged plate, 42s left
+- `screenshots/4-win.jpg` — Marathon finished, five stars, new v2
+  medals, census badges
 
 Deterministic captures: open `game/index.html?shot=cover|map|hard|win`.
 
@@ -86,12 +105,16 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## Source layout
 
-`game/src/` splits the game into one-job modules: `scenes` (the atlas),
-`props` and `propArt` (countable objects), `painters` (backdrops),
-`differences` (the twelve tricks and the forgery registry), `render`
+`game/src/` splits the game into one-job modules: `scenes` + `scenes2`
+(the 44-plate atlas), `marathon` (8-leg chain) and `relay` (baton
+panels), `props` and `propArt` (countable objects), `painters`
+(backdrops) and `foreground` (garlands, vines, hedge, motes),
+`differences` (the fourteen tricks and the forgery registry), `render`
 (the two plates), `hud`, `screens` (map / win / almanac / pause),
-`state`, `input`, `juice`, `seasons`, `achievements`, `stats`, `audio`,
-`soundtrack`, `tutorial`, `layout`, `rng`, and `shots`.
+`atlas2` (census badges), `achievements` + `achievements2` (40 medals),
+`codex` (field guide), `celebration`, `banner`, `state`, `input`,
+`juice`, `seasons`, `stats`, `audio`, `soundtrack`, `tutorial`,
+`layout`, `rng`, and `shots`.
 
 ## License
 

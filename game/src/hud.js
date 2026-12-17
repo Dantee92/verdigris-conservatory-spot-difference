@@ -8,14 +8,21 @@ import { MODES } from './scenes.js';
 import { currentMode, remaining } from './state.js';
 import { formatClock } from './rng.js';
 import { currentTip } from './tutorial.js';
+import { ACHIEVEMENTS } from './achievements.js';
+import { censusLine } from './atlas2.js';
+import { loreFor } from './scenes2.js';
+import { marathonStatusLine, drawMarathonPips } from './marathon.js';
+import { relayStatusLine, drawRelayTrail } from './relay.js';
+import { lessonForLabel } from './codex.js';
 import {
   STAGE_W, VERDIGRIS, VERDIGRIS_DARK, GOLD, GOLD_LIGHT, PAPER, CORAL,
   drawButton, drawChip, roundRectPath,
 } from './layout.js';
 
-/** The scale line the conservatory advertises: scenes, forgeries, kinds, modes. */
+/** The scale line the conservatory advertises, honest from the data:
+ * 44 SCENES · 404 FORGERIES · 14 KINDS · 6 MODES · 40 MEDALS. */
 export function scaleLine() {
-  return `${SCENES.length} SCENES • ${totalForgeries()} FORGERIES • ${FORGERY_KINDS.length} KINDS • ${MODES.length} MODES`;
+  return censusLine(SCENES, FORGERY_KINDS, MODES, ACHIEVEMENTS);
 }
 
 /** Top banner: title, scale line, and the great counter. */
@@ -34,8 +41,8 @@ export function drawHeader(ctx, game) {
   ctx.font = '900 37px Georgia, serif';
   ctx.fillText(GAME_TITLE.toUpperCase(), 34, 44);
   ctx.fillStyle = GOLD_LIGHT;
-  ctx.font = '700 19px Georgia, serif';
-  ctx.fillText(`${GAME_SUBTITLE}   ·   ${scaleLine()}`, 36, 72);
+  ctx.font = '900 21px Georgia, serif';
+  ctx.fillText(scaleLine(), 36, 73);
 
   if (game.screen === 'play' || game.screen === 'win') {
     const label = `${game.foundCount} FOUND  •  ${remaining(game)} LEFT`;
@@ -119,8 +126,17 @@ export function drawFooter(ctx, game, buttons) {
   }
   ctx.fillText(message, 36, 612);
   ctx.fillStyle = 'rgba(253,246,224,0.75)';
-  ctx.font = '16px Georgia, serif';
-  ctx.fillText(currentTip(game.scene.id, game.elapsed), 36, 640);
+  ctx.font = '15px Georgia, serif';
+  const lesson = game.lastFindKind ? lessonForLabel(game.lastFindKind, FORGERY_KINDS) : '';
+  let loreLine = lesson && Math.floor(game.elapsed / 7) % 2 === 0
+    ? lesson
+    : Math.floor(game.elapsed / 14) % 2 === 0
+      ? currentTip(game.scene.id, game.elapsed)
+      : loreFor(game.scene);
+  while (ctx.measureText(loreLine).width > 560 && loreLine.length > 8) {
+    loreLine = `${loreLine.slice(0, -2).trimEnd()}…`;
+  }
+  ctx.fillText(loreLine, 36, 640);
 
   ctx.textAlign = 'right';
   ctx.font = '900 22px Georgia, serif';
@@ -129,9 +145,16 @@ export function drawFooter(ctx, game, buttons) {
     `COMBO ×${Math.max(1, game.combo)}   MISSES ${game.misses}   HINTS ${game.hintsLeft > 90 ? '∞' : game.hintsLeft}`,
     STAGE_W - 36, 612,
   );
-  ctx.font = '16px Georgia, serif';
-  ctx.fillStyle = 'rgba(253,246,224,0.75)';
-  ctx.fillText('Click either panel · H hint · Z magnifier · P pause · M mute', STAGE_W - 36, 640);
+  ctx.font = '700 15.5px Georgia, serif';
+  ctx.fillStyle = GOLD_LIGHT;
+  const statusLine2 = game.marathon
+    ? marathonStatusLine(game.marathon, SCENES)
+    : game.relay
+      ? relayStatusLine(game.relay)
+      : 'Click either panel · H hint · Z magnifier · P pause · M mute';
+  ctx.fillText(statusLine2, STAGE_W - 36, 640);
+  if (game.marathon) drawMarathonPips(ctx, game.marathon, 640, 640);
+  if (game.relay) drawRelayTrail(ctx, game.relayTrail, 640, 640);
 
   const hoverId = game.hoverId;
   drawButton(ctx, buttons, 'hint', 36, 656, 170, 46, `Hint (${game.hintsLeft > 90 ? '∞' : game.hintsLeft})`, { hoverId, fontSize: 19 });

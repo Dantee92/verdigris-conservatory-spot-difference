@@ -1,7 +1,7 @@
 // painters.js — growing the backdrop of a plate: layered skies, distant
 // silhouettes, water and ground, and the verdigris glass ribs that frame
 // every scene in the conservatory. Twelve biomes share one painter with
-// different bones, so 28 plates feel like 28 places, not 28 recolours.
+// different bones, so 44 plates feel like 44 places, not 44 recolours.
 
 import { makeRng, range } from './rng.js';
 
@@ -194,7 +194,7 @@ export function drawBackdrop(ctx, scene, x, y, w, h) {
   ctx.rect(x, y, w, h);
   ctx.clip();
   skyGradient(ctx, palette, x, y, w, h);
-  speckleField(ctx, rng, x, y, w, h * 0.45, 60, '#ffffff', 1.8);
+  speckleField(ctx, rng, x, y, w, h * 0.45, 115, '#ffffff', 1.8);
   sunOrMoon(ctx, scene, x, y, w, h);
 
   const biome = scene.biome;
@@ -220,11 +220,11 @@ export function drawBackdrop(ctx, scene, x, y, w, h) {
     ctx.globalAlpha = 1;
   }
 
-  speckleField(ctx, rng, x, y + h * 0.55, w, h * 0.45, 90, palette[2], 2.2);
+  speckleField(ctx, rng, x, y + h * 0.55, w, h * 0.45, 155, palette[2], 2.2);
 
   // Cloud puffs drifting in the upper glass.
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 10; i++) {
     const cx = x + rng() * w;
     const cy = y + h * (0.06 + rng() * 0.22);
     const r = h * (0.03 + rng() * 0.035);
@@ -268,7 +268,7 @@ export function drawBackdrop(ctx, scene, x, y, w, h) {
   // Foreground tufts and path stones so the lower glass is never empty.
   ctx.strokeStyle = palette[4];
   ctx.lineWidth = Math.max(1.6, w * 0.004);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 82; i++) {
     const gx = x + rng() * w;
     const gy = y + h * (0.78 + rng() * 0.2);
     const gh = h * (0.025 + rng() * 0.04);

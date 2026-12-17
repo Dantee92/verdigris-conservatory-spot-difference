@@ -21,6 +21,14 @@ export function defaultStats() {
     totalScore: 0,
     seasonsCleared: 0,
     seasonsSeen: [],
+    marathonClears: 0,
+    marathonLegs: 0,
+    relayClears: 0,
+    batonBest: 0,
+    kindsSeen: [],
+    kindsSeenCount: 0,
+    distinctPlates: 0,
+    grandClears: 0,
     plateStars: {},
     settings: { sound: true, music: true, reducedMotion: false, markerStyle: 'ring' },
   };
@@ -66,7 +74,10 @@ export function recordPlateResult(stats, result) {
   if (mode === 'blitz') stats.blitzClears += 1;
   if (mode === 'zen') stats.zenClears += 1;
   if (mode === 'mirror') stats.mirrorClears += 1;
+  if (mode === 'relay') stats.relayClears += 1;
+  if (result.batonBest) stats.batonBest = Math.max(stats.batonBest, result.batonBest);
   if (scene.id === 28) stats.vaultClears += 1;
+  if (scene.id === 44) stats.grandClears += 1;
   if (!stats.seasonsSeen.includes(result.season)) {
     stats.seasonsSeen.push(result.season);
     stats.seasonsCleared = stats.seasonsSeen.length;
@@ -78,6 +89,8 @@ export function recordPlateResult(stats, result) {
   if (seconds > 240 && mode !== 'zen') stars -= 1;
   stars = Math.max(1, stars);
   const previous = stats.plateStars[scene.id] || 0;
+  stats.distinctPlates = Math.max(stats.distinctPlates || 0,
+    Object.keys(stats.plateStars).length + (previous ? 0 : 1));
   if (stars > previous) {
     stats.plateStars[scene.id] = stars;
     stats.totalStars += stars - previous;

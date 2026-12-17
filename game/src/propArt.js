@@ -382,7 +382,20 @@ export function drawProp(ctx, prop, cx, cy, sizePx, palette, variant = {}) {
     ctx.fill();
   }
 
+  if (variant.faded) {
+    // Ghosted (v2): a pale halo and the prop at a third of its strength.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220,240,255,0.75)';
+    ctx.lineWidth = Math.max(1.4, sizePx * 0.045);
+    ctx.setLineDash([sizePx * 0.12, sizePx * 0.09]);
+    ctx.beginPath();
+    ctx.arc(0, 0, sizePx * 0.58, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 0.3;
+  }
   painter(ctx, sizePx, prop, palette);
+  ctx.globalAlpha = 1;
 
   if (variant.pattern) {
     ctx.save();

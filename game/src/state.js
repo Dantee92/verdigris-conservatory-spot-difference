@@ -1,6 +1,7 @@
 // state.js — one hunt, from first glance to final ring: the game object,
-// starting a plate in any of the four modes, scoring a find, charging a
-// miss, spending a hint, and knowing when the glass is clean.
+// starting a plate in any of the six modes (including the Marathon chain
+// and the Relay baton), scoring a find, charging a miss or a baton
+// fumble, spending a hint, and knowing when the glass is clean.
 
 import { SCENES, MODES, dailySceneIndex } from './scenes.js';
 import { generateProps } from './props.js';
@@ -8,6 +9,11 @@ import { buildForgeries, forgeryAt } from './differences.js';
 import { currentSeasonIndex } from './seasons.js';
 import { loadStats } from './stats.js';
 import { createJuice } from './juice.js';
+import { buildMarathonRoute, createMarathon } from './marathon.js';
+import {
+  createRelay, batonAllows, passBaton, fumbleBaton, breakStreak,
+  RELAY_FIND_TIME_BONUS, RELAY_FUMBLE_TIME_COST,
+} from './relay.js';
 
 export function createGame() {
   return {
@@ -39,6 +45,10 @@ export function createGame() {
     reticle: { panel: 0, x: 0.5, y: 0.5, visible: false },
     magnifier: false,
     winResult: null,
+    marathon: null, // marathon run object while chaining legs
+    relay: null, // relay baton object while relaying
+    relayTrail: [], // panel order of relay finds, for the footer trail
+    banner: null, // live announcement sash (banner.js), presentation only
     frozenTime: null, // set by screenshot mode for a still frame
     startedAt: 0,
   };
@@ -49,8 +59,13 @@ export function currentMode(game) {
 }
 
 /** Open a plate: grow its props, register its forgeries, reset the hunt. */
-export function startPlate(game, sceneIndex, modeId = game.modeId) {
+export function startPlate(game, sceneIndex, modeId = game.modeId, opts = {}) {
   game.modeId = modeId;
+  if (modeId !== 'marathon' || !opts.keepMarathon) {
+    if (!opts.keepMarathon) game.marathon = null;
+  }
+  game.relay = modeId === 'relay' ? createRelay() : null;
+  game.relayTrail = [];
   game.sceneIndex = ((sceneIndex % SCENES.length) + SCENES.length) % SCENES.length;
   game.scene = SCENES[game.sceneIndex];
   game.props = generateProps(game.scene);
@@ -63,7 +78,7 @@ export function startPlate(game, sceneIndex, modeId = game.modeId) {
   game.hintsUsed = 0;
   game.hintsLeft = currentMode(game).hints;
   game.elapsed = 0;
-  game.timeLeft = 90;
+  game.timeLeft = currentMode(game).startTime || 90;
   game.message = `${game.forgeries.length} forgeries hide in this plate.`;
   game.messageAt = 0;
   game.lastFindKind = '';
@@ -77,6 +92,15 @@ export function startPlate(game, sceneIndex, modeId = game.modeId) {
 /** The Mirror Daily always serves today's plate. */
 export function startDaily(game) {
   return startPlate(game, dailySceneIndex(), 'mirror');
+}
+
+/** Open today's Marathon: build the 8-leg route and start leg one. */
+export function startMarathon(game) {
+  const route = buildMarathonRoute(SCENES);
+  game.marathon = createMarathon(route);
+  startPlate(game, route[0], 'marathon', { keepMarathon: true });
+  game.message = `Marathon leg 1 of ${route.length}: ${game.forgeries.length} forgeries. The clock is shared — run!`;
+  return game;
 }
 
 export function remaining(game) {
@@ -96,7 +120,15 @@ export function markAt(game, panel, nx, ny, now) {
   const mode = currentMode(game);
   const lookupX = panel === 1 && mode.mirror ? 1 - nx : nx;
   const forgery = forgeryAt(game.forgeries, lookupX, ny);
+  if (forgery && mode.baton && game.relay && !batonAllows(game.relay, panel)) {
+    game.combo = 0;
+    game.timeLeft = Math.max(0, game.timeLeft - RELAY_FUMBLE_TIME_COST);
+    game.message = fumbleBaton(game.relay, panel);
+    game.messageAt = now;
+    return { hit: false, fumble: true, forgery: null, points: 0 };
+  }
   if (!forgery) {
+    if (mode.baton && game.relay) breakStreak(game.relay);
     game.misses += 1;
     game.combo = 0;
     game.stats.totalMisses += 1;
@@ -113,11 +145,23 @@ export function markAt(game, panel, nx, ny, now) {
   game.combo += 1;
   game.bestCombo = Math.max(game.bestCombo, game.combo);
   game.stats.totalFinds += 1;
-  const points = 100 + (game.combo - 1) * 50 + game.scene.id * 5;
+  let points = 100 + (game.combo - 1) * 50 + game.scene.id * 5;
+  if (mode.baton && game.relay) {
+    points += passBaton(game.relay, panel);
+    game.relayTrail.push(panel);
+    game.timeLeft += RELAY_FIND_TIME_BONUS;
+  } else if (mode.id === 'blitz') {
+    game.timeLeft += 4;
+  }
   game.score += points;
-  if (mode.timed) game.timeLeft += 4;
+  if (!game.stats.kindsSeen.includes(forgery.kind)) {
+    game.stats.kindsSeen.push(forgery.kind);
+    game.stats.kindsSeenCount = game.stats.kindsSeen.length;
+  }
   game.lastFindKind = forgery.kindLabel;
-  game.message = `${forgery.kindLabel}! ${remaining(game)} still hiding.`;
+  game.message = mode.baton && game.relay
+    ? `${forgery.kindLabel}! Baton passes ${panel === 0 ? 'right' : 'left'} — ${remaining(game)} still hiding.`
+    : `${forgery.kindLabel}! ${remaining(game)} still hiding.`;
   game.messageAt = now;
   return { hit: true, forgery, points };
 }

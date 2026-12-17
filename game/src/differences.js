@@ -1,4 +1,5 @@
-// differences.js — the forger's twelve tricks. Every plate registers a
+// differences.js — the forger's fourteen tricks (twelve in v1, plus
+// Upside-Down and Ghosted in v2). Every plate registers a
 // set of forgeries drawn from these kinds; the forged panel is painted by
 // applying each trick to one prop, and the player's click is tested
 // against the same registry, so what is hidden is exactly what is counted.
@@ -18,6 +19,8 @@ export const FORGERY_KINDS = [
   { id: 'glow', label: 'Lantern Glow', blurb: 'It burns with a light it should not have.' },
   { id: 'numeral', label: 'Wrong Number', blurb: 'The painted numeral no longer agrees.' },
   { id: 'swapped', label: 'Swapped', blurb: 'It traded places and colours with a neighbour.' },
+  { id: 'inverted', label: 'Upside-Down', blurb: 'Hung head-down against gravity and good taste.' },
+  { id: 'faded', label: 'Ghosted', blurb: 'Faded to a pale ghost of itself.' },
 ];
 
 /**

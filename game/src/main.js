@@ -3,7 +3,7 @@
 // season, pause, settings, next plate). The other modules paint and
 // count; this one conducts.
 
-import { createGame, startPlate, startDaily, markAt, spendHint, tickGame, isCleared, currentMode } from './state.js';
+import { createGame, startPlate, startDaily, startMarathon, markAt, spendHint, tickGame, isCleared, currentMode } from './state.js';
 import { SEASONS } from './seasons.js';
 import { drawHeader, drawSceneStrip, drawFooter } from './hud.js';
 import { drawPlates } from './render.js';
@@ -11,7 +11,11 @@ import { drawMap, drawWin, drawAlmanac, drawPause } from './screens.js';
 import { drawTutorial } from './tutorial.js';
 import { attachInput, panelAt, forgeryStagePoint, moveReticle } from './input.js';
 import { updateJuice, drawJuice, spawnBurst, spawnFloater, startHintPulse, shakeOffset } from './juice.js';
-import { fitStage, drawButton, inside, STAGE_W, STAGE_H } from './layout.js';
+import { fitStage, drawButton, inside, STAGE_W, STAGE_H, PANEL_LEFT, PANEL_RIGHT } from './layout.js';
+import { SCENES } from './scenes.js';
+import { bankMarathonLeg, marathonSummary, marathonFinishBonus, marathonSceneIndex } from './marathon.js';
+import { drawBaton, relaySummary } from './relay.js';
+import { drawBanner, marathonLegBanner, relayBanner, crownBanner } from './banner.js';
 import { setSoundEnabled, playFind, playMiss, playHint, playClick, playWin, playTick } from './audio.js';
 import { startSoundtrack, stopSoundtrack } from './soundtrack.js';
 import { recordPlateResult, saveStats } from './stats.js';
@@ -56,6 +60,7 @@ function applyMusicSetting() {
 function finishPlate(cleared) {
   const before = JSON.parse(JSON.stringify(game.stats));
   let stars = 0;
+  let summaryLines = [];
   if (cleared) {
     stars = recordPlateResult(game.stats, {
       scene: game.scene,
@@ -66,17 +71,59 @@ function finishPlate(cleared) {
       seconds: game.elapsed,
       combo: game.bestCombo,
       season: season().id,
+      batonBest: game.relay ? game.relay.bestStreak : 0,
     });
     playWin();
   } else {
     saveStats(game.stats);
     playMiss();
   }
+
+  // Marathon: a cleared leg banks its bonuses and the next leg opens
+  // at once, carrying score, clock and hints across the chain.
+  if (game.marathon) {
+    const run = game.marathon;
+    if (cleared) {
+      game.stats.marathonLegs += 1;
+      const banked = bankMarathonLeg(run, {
+        score: game.score, misses: game.misses, hintsUsed: game.hintsUsed,
+        combo: game.bestCombo, finds: game.foundCount,
+      });
+      game.score += banked.scoreBonus;
+      if (banked.advanced) {
+        const carry = {
+          score: game.score,
+          timeLeft: game.timeLeft + banked.timeBonus,
+          hintsLeft: game.hintsLeft + 1,
+          elapsed: game.elapsed,
+        };
+        startPlate(game, marathonSceneIndex(run), 'marathon', { keepMarathon: true });
+        game.score = carry.score;
+        game.timeLeft = carry.timeLeft;
+        game.hintsLeft = carry.hintsLeft;
+        game.elapsed = carry.elapsed;
+        game.message = `Leg ${run.legsCleared} banked (+${banked.timeBonus}s, +1 hint)! Leg ${run.leg + 1} of ${run.route.length} — ${game.forgeries.length} forgeries.`;
+        game.banner = marathonLegBanner(run, game.scene, game.timeLeft, now());
+        pendingWinAt = null;
+        announce(game.message);
+        if (game.stats.settings.music && audioStarted) startSoundtrack(game.scene.id);
+        return;
+      }
+      game.score += marathonFinishBonus(run, game.timeLeft);
+      game.stats.marathonClears += 1;
+      saveStats(game.stats);
+    }
+    summaryLines = marathonSummary(run, SCENES, game.timeLeft);
+  } else if (game.relay) {
+    summaryLines = relaySummary(game.relay);
+  }
+
   game.winResult = {
     cleared,
     stars,
     modeName: currentMode(game).name,
     newMedals: cleared ? newlyEarned(before, game.stats) : [],
+    summaryLines,
   };
   game.screen = 'win';
   pendingWinAt = null;
@@ -101,7 +148,8 @@ function doMark(panel, nx, ny, point) {
   } else {
     playMiss();
     game.juice.shake = game.stats.settings.reducedMotion ? 0 : 7;
-    spawnFloater(game.juice, point.x, point.y - 36, currentMode(game).timed ? '✕ −5s' : '✕', '#fb7185', 24);
+    spawnFloater(game.juice, point.x, point.y - 36,
+      result.fumble ? '⚑ FUMBLE −3s' : currentMode(game).timed ? '✕ −5s' : '✕', '#fb7185', 24);
     announce(game.message);
   }
 }
@@ -127,9 +175,19 @@ function cycleSeason() {
 function openPlate(index, modeId = game.modeId) {
   ensureAudio();
   startPlate(game, index, modeId);
+  if (game.modeId === 'relay') game.banner = relayBanner(game.scene, now());
+  else if (game.scene.forgeries >= 12) game.banner = crownBanner(game.scene, now());
+  else game.banner = null;
   pendingWinAt = null;
   if (game.stats.settings.music && audioStarted) startSoundtrack(game.scene.id);
   announce(`Plate ${game.scene.id}: ${game.scene.name}. ${game.forgeries.length} forgeries to find.`);
+}
+
+function beginMarathon() {
+  startMarathon(game);
+  pendingWinAt = null;
+  game.banner = marathonLegBanner(game.marathon, game.scene, game.timeLeft, now());
+  announce(`Marathon leg 1 of ${game.marathon.route.length}: Plate ${game.scene.id}, ${game.scene.name}. One shared clock.`);
 }
 
 function handleButton(id) {
@@ -137,10 +195,18 @@ function handleButton(id) {
   playClick();
   if (id.startsWith('mode:')) {
     game.modeId = id.slice(5);
+    if (game.modeId === 'marathon') {
+      beginMarathon();
+      return;
+    }
     announce(`${currentMode(game).name} selected. Choose a plate.`);
     return;
   }
   if (id.startsWith('plate:')) {
+    if (game.modeId === 'marathon') {
+      beginMarathon();
+      return;
+    }
     openPlate(Number(id.slice(6)));
     return;
   }
@@ -155,13 +221,13 @@ function handleButton(id) {
     case 'season': cycleSeason(); break;
     case 'pause': game.overlay = 'pause'; break;
     case 'resume': game.overlay = null; break;
-    case 'restart': openPlate(game.sceneIndex); break;
+    case 'restart': if (game.modeId === 'marathon') beginMarathon(); else openPlate(game.sceneIndex); pendingWinAt = null; break;
     case 'tutorial': game.overlay = 'tutorial'; break;
     case 'tutorial-close': game.overlay = null; break;
     case 'map': game.screen = 'map'; game.overlay = null; break;
     case 'almanac': game.screen = 'almanac'; game.overlay = null; break;
-    case 'next': openPlate(game.sceneIndex + 1); break;
-    case 'replay': openPlate(game.sceneIndex); break;
+    case 'next': if (game.modeId === 'marathon') beginMarathon(); else openPlate(game.sceneIndex + 1); pendingWinAt = null; break;
+    case 'replay': if (game.modeId === 'marathon') beginMarathon(); else openPlate(game.sceneIndex); pendingWinAt = null; break;
     case 'toggle-sound':
       game.stats.settings.sound = !game.stats.settings.sound;
       setSoundEnabled(game.stats.settings.sound);
@@ -240,11 +306,14 @@ function handleKey(event) {
       else game.screen = 'map';
     }
   } else if (game.screen === 'win') {
-    if (key === 'Enter') openPlate(game.sceneIndex + 1);
+    if (key === 'Enter') { if (game.modeId === 'marathon') beginMarathon(); else openPlate(game.sceneIndex + 1); }
     else if (key === 'Escape') game.screen = 'map';
   } else if (game.screen === 'map') {
-    const modes = ['expedition', 'blitz', 'zen', 'mirror'];
-    if (['1', '2', '3', '4'].includes(key)) game.modeId = modes[Number(key) - 1];
+    const modes = ['expedition', 'blitz', 'zen', 'mirror', 'marathon', 'relay'];
+    if (['1', '2', '3', '4', '5', '6'].includes(key)) {
+      game.modeId = modes[Number(key) - 1];
+      if (game.modeId === 'marathon') beginMarathon();
+    }
     else if (key === 's' || key === 'S') cycleSeason();
   } else if (game.screen === 'almanac' && key === 'Escape') {
     game.screen = 'map';
@@ -303,15 +372,17 @@ function frame() {
   if (game.screen === 'play') {
     drawSceneStrip(ctx, game, season());
     drawPlates(ctx, game, season(), time);
+    if (game.relay) drawBaton(ctx, game.relay, [PANEL_LEFT, PANEL_RIGHT], time, game.stats.settings.reducedMotion);
     drawFooter(ctx, game, game.buttons);
   } else if (game.screen === 'map') {
     drawMap(ctx, game, season(), game.buttons);
   } else if (game.screen === 'win') {
-    drawWin(ctx, game, season(), game.buttons);
+    drawWin(ctx, game, season(), game.buttons, time);
   } else if (game.screen === 'almanac') {
     drawAlmanac(ctx, game, game.buttons);
   }
   drawJuice(ctx, game.juice);
+  if (game.screen === 'play') drawBanner(ctx, game.banner, time);
   if (game.overlay === 'tutorial') drawTutorial(ctx, game.buttons, game.hoverId, drawButton);
   if (game.overlay === 'pause') drawPause(ctx, game, game.buttons);
   ctx.restore();

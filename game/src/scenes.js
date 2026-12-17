@@ -1,9 +1,15 @@
-// scenes.js — the atlas itself: 28 glasshouse plates, four ways to hunt
-// through them, and the numbers the conservatory advertises on its door.
-// Each plate names a biome (which backdrop painter grows it), a palette,
-// the motifs that populate it, and how many forgeries hide inside it.
-// Forgery counts rise with the plate number: 6 on the first plate, 10 on
-// the last, 230 hidden differences across the whole atlas.
+// scenes.js — the atlas itself: 44 glasshouse plates (the original 28
+// plus the 16 Crown Wing / Midnight Vault plates from scenes2.js), six
+// ways to hunt through them, and the numbers the conservatory
+// advertises on its door. Each plate names a biome (which backdrop
+// painter grows it), a palette, the motifs that populate it, and how
+// many forgeries hide inside it. Forgery counts rise with the plate
+// number: 6 on the first plate, 12 on the Crown Dome, 404 hidden
+// differences across the whole atlas.
+
+import { EXTRA_SCENES } from './scenes2.js';
+import { MARATHON_MODE } from './marathon.js';
+import { RELAY_MODE } from './relay.js';
 
 export const GAME_TITLE = 'The Verdigris Conservatory';
 export const GAME_SUBTITLE = 'Forged Glasshouse Atlas';
@@ -14,7 +20,7 @@ function plate(id, name, region, biome, forgeries, motifs, palette) {
   return { id, name, region, biome, forgeries, motifs, palette, seed: `verdigris-${id}` };
 }
 
-export const SCENES = [
+const BASE_SCENES = [
   plate(1, 'Palm Court at Dawn', 'The Home Glasshouse', 'glasshouse', 6,
     ['palm', 'lantern', 'bird', 'flower', 'sign', 'butterfly'],
     ['#7fd4c9', '#c9ecd9', '#fdf3d8', '#4d8f7b', '#2c5f4d', '#7fae5a', '#9fd8d2', '#e4572e', '#f2b134', '#17352b']),
@@ -101,28 +107,33 @@ export const SCENES = [
     ['#0f766e', '#2dd4bf', '#ccfbf1', '#115e59', '#042f2e', '#5a9e6a', '#7dd3d8', '#f59e0b', '#fb7185', '#022c26']),
 ];
 
-/** The four ways to hunt a plate. */
+/** The full 44-plate atlas: original 28, then the v2 expansion 16. */
+export const SCENES = [...BASE_SCENES, ...EXTRA_SCENES];
+
+/** The six ways to hunt a plate (Marathon and Relay joined in v2). */
 export const MODES = [
   {
     id: 'expedition', name: 'Expedition', tag: 'CAMPAIGN',
-    blurb: 'Walk the atlas plate by plate. Three hints, stars for clean hunts.',
+    blurb: 'Walk the atlas plate by plate. Stars for clean hunts.',
     hints: 3, mistakeLimit: 0, timed: false, mirror: false,
   },
   {
     id: 'blitz', name: 'Blitz', tag: 'TIMED',
-    blurb: 'Ninety seconds on the glass. Finds buy +4s, misses cost −5s.',
-    hints: 2, mistakeLimit: 0, timed: true, mirror: false,
+    blurb: 'Ninety seconds. Finds +4s, misses −5s.',
+    hints: 2, mistakeLimit: 0, timed: true, mirror: false, startTime: 90,
   },
   {
     id: 'zen', name: 'Zen Garden', tag: 'NO FAIL',
-    blurb: 'No clock, no penalties, endless hints. Just you and the glass.',
+    blurb: 'No clock, no penalties, endless hints.',
     hints: 99, mistakeLimit: 0, timed: false, mirror: false,
   },
   {
     id: 'mirror', name: 'Mirror Daily', tag: 'DAILY TWIST',
-    blurb: 'Today’s plate, forged panel flipped in a mirror. Trust nothing sideways.',
+    blurb: 'Today’s plate, forged panel mirrored.',
     hints: 3, mistakeLimit: 0, timed: false, mirror: true,
   },
+  MARATHON_MODE,
+  RELAY_MODE,
 ];
 
 /** Difficulty stars 1–5 for a plate, from its forgery count and position. */
@@ -130,7 +141,7 @@ export function sceneStars(scene) {
   return Math.min(5, 1 + Math.floor((scene.id - 1) / 7) + (scene.forgeries >= 10 ? 1 : 0));
 }
 
-/** Total forgeries registered across the atlas (230). */
+/** Total forgeries registered across the atlas (404). */
 export function totalForgeries() {
   return SCENES.reduce((sum, s) => sum + s.forgeries, 0);
 }

@@ -21,7 +21,7 @@ const BAND_Y = [
 ];
 
 /**
- * Grow the prop list for a plate: about forty objects, of which the
+ * Grow the prop list for a plate: about a hundred objects (v2 density), of which the
  * feature props (roughly half, larger and on a jittered grid) are the
  * forgery candidates. Deterministic for a given scene.
  */
@@ -31,9 +31,10 @@ export function generateProps(scene) {
   const accentPool = [palette[7], palette[8], palette[5], palette[3], palette[4]];
   const props = [];
 
-  // Feature props on a jittered 6×3 lattice so forgeries can spread out.
-  const cols = 6;
-  const rows = 3;
+  // Feature props on a jittered 7×4 lattice so even a 12-forgery Crown
+  // Vault plate can spread its tricks across the whole glass.
+  const cols = 7;
+  const rows = 4;
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
       const type = pick(rng, scene.motifs);
@@ -44,7 +45,7 @@ export function generateProps(scene) {
         type,
         x: (col + 0.5) / cols + range(rng, -0.035, 0.035),
         y: latticeY + range(rng, -0.02, 0.02),
-        size: range(rng, 0.066, 0.092),
+        size: range(rng, 0.058, 0.082),
         color: pick(rng, accentPool),
         color2: pick(rng, accentPool),
         flip: rng() < 0.5 ? -1 : 1,
@@ -57,7 +58,7 @@ export function generateProps(scene) {
   }
 
   // Honest clutter: smaller, denser, never tampered with.
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 72; i++) {
     const type = pick(rng, scene.motifs);
     const band = MOTIF_BAND[type] ?? 1;
     const [yMin, yMax] = BAND_Y[band];
@@ -65,7 +66,7 @@ export function generateProps(scene) {
       type,
       x: range(rng, 0.04, 0.96),
       y: range(rng, yMin, yMax),
-      size: range(rng, 0.036, 0.058),
+      size: range(rng, 0.03, 0.05),
       color: pick(rng, accentPool),
       color2: pick(rng, accentPool),
       flip: rng() < 0.5 ? -1 : 1,

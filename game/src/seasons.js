@@ -51,7 +51,7 @@ export function drawSeasonParticles(ctx, season, x, y, w, h, time, reducedMotion
   ctx.beginPath();
   ctx.rect(x, y, w, h);
   ctx.clip();
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 44; i++) {
     const seedX = ((i * 173) % 997) / 997;
     const seedY = ((i * 311) % 991) / 991;
     const fall = (seedY + drift * (0.008 + (i % 5) * 0.002)) % 1;

@@ -1,6 +1,6 @@
-// screens.js — the rooms around the hunt: the atlas map with its 28
-// plates and four modes, the cleared-plate celebration, the almanac of
-// medals and forger's tricks, and the pause card with its settings.
+// screens.js — the rooms around the hunt: the atlas map with its 44
+// plates and six modes, the cleared-plate celebration, the almanac of
+// 40 medals and 14 forger's tricks, and the pause card with settings.
 
 import { SCENES, MODES, sceneStars, dailySceneIndex } from './scenes.js';
 import { FORGERY_KINDS } from './differences.js';
@@ -9,6 +9,10 @@ import { drawBackdrop } from './painters.js';
 import { scaleLine } from './hud.js';
 import { formatClock } from './rng.js';
 import { wrapText } from './tutorial.js';
+import { drawCensusBadges, drawNewRibbon, drawDifficultyPips } from './atlas2.js';
+import { buildMarathonRoute, drawRouteRibbon } from './marathon.js';
+import { nextMedal, medalProgress } from './achievements2.js';
+import { drawCelebration } from './celebration.js';
 import {
   STAGE_W, VERDIGRIS, VERDIGRIS_DARK, GOLD, GOLD_LIGHT, PAPER, INK, CORAL,
   drawButton, drawStars, roundRectPath,
@@ -29,18 +33,18 @@ function stageBackground(ctx) {
   }
 }
 
-/** Atlas map: mode cards, season row, and the 28 plate cards. */
+/** Atlas map: six mode cards, census badges, marathon route, 44 plates. */
 export function drawMap(ctx, game, season, buttons) {
   stageBackground(ctx);
   const hoverId = game.hoverId;
 
   MODES.forEach((mode, i) => {
-    const x = 30 + i * 310;
-    const y = 104;
-    const w = 296;
-    const h = 92;
+    const x = 24 + i * 206;
+    const y = 100;
+    const w = 196;
+    const h = 88;
     const active = game.modeId === mode.id;
-    roundRectPath(ctx, x, y, w, h, 16);
+    roundRectPath(ctx, x, y, w, h, 14);
     ctx.fillStyle = active ? '#fdf6e0' : 'rgba(14,79,67,0.92)';
     ctx.fill();
     ctx.strokeStyle = active ? GOLD_LIGHT : GOLD;
@@ -48,78 +52,87 @@ export function drawMap(ctx, game, season, buttons) {
     ctx.stroke();
     ctx.textAlign = 'left';
     ctx.fillStyle = active ? VERDIGRIS : PAPER;
-    ctx.font = '900 26px Georgia, serif';
-    ctx.fillText(mode.name, x + 18, y + 36);
-    ctx.font = '700 13px Georgia, serif';
+    ctx.font = '900 21px Georgia, serif';
+    ctx.fillText(mode.name, x + 14, y + 28);
+    ctx.font = '900 11.5px Georgia, serif';
     ctx.fillStyle = active ? CORAL : GOLD_LIGHT;
-    ctx.textAlign = 'right';
-    ctx.fillText(mode.tag, x + w - 16, y + 34);
-    ctx.textAlign = 'left';
-    ctx.font = '15px Georgia, serif';
+    ctx.fillText(mode.tag, x + 14, y + 46);
+    ctx.font = '12.5px Georgia, serif';
     ctx.fillStyle = active ? '#2c443c' : 'rgba(253,246,224,0.88)';
-    wrapText(ctx, mode.blurb, x + 18, y + 60, w - 36, 19);
+    wrapText(ctx, mode.blurb, x + 14, y + 63, w - 28, 15);
     buttons.push({ id: `mode:${mode.id}`, x, y, w, h });
   });
 
-  drawButton(ctx, buttons, 'season', 30, 208, 300, 42, `Season: ${season.name} — ${season.event}`, { hoverId, fontSize: 16 });
-  drawButton(ctx, buttons, 'daily', 344, 208, 300, 42, `Mirror Daily: Plate ${SCENES[dailySceneIndex()].id}`, { hoverId, fontSize: 17 });
-  drawButton(ctx, buttons, 'almanac', 658, 208, 290, 42, `Almanac · ${earnedAchievements(game.stats).length}/${ACHIEVEMENTS.length} medals`, { hoverId, fontSize: 17 });
-  drawButton(ctx, buttons, 'tutorial', 962, 208, 288, 42, 'How to Play', { hoverId, fontSize: 17 });
+  drawButton(ctx, buttons, 'season', 24, 196, 300, 40, `Season: ${season.name} — ${season.event}`, { hoverId, fontSize: 16 });
+  drawButton(ctx, buttons, 'daily', 338, 196, 300, 40, `Mirror Daily: Plate ${SCENES[dailySceneIndex()].id}`, { hoverId, fontSize: 17 });
+  drawButton(ctx, buttons, 'almanac', 652, 196, 290, 40, `Almanac · ${earnedAchievements(game.stats).length}/${ACHIEVEMENTS.length} medals`, { hoverId, fontSize: 17 });
+  drawButton(ctx, buttons, 'tutorial', 956, 196, 300, 40, 'How to Play', { hoverId, fontSize: 17 });
+
+  // Census badges (left) + today's marathon route (right): the scale
+  // of the v2 atlas, on the map where the hunter chooses.
+  drawCensusBadges(ctx, SCENES, FORGERY_KINDS, MODES, ACHIEVEMENTS, 322, 262, 0.78);
+  drawRouteRibbon(ctx, buildMarathonRoute(SCENES), SCENES, 646, 270, 612);
 
   const daily = dailySceneIndex();
   SCENES.forEach((scene, i) => {
-    const col = i % 7;
-    const row = Math.floor(i / 7);
-    const x = 24 + col * 177;
-    const y = 262 + row * 112;
-    const w = 167;
-    const h = 104;
+    const col = i % 11;
+    const row = Math.floor(i / 11);
+    const x = 16 + col * 114;
+    const y = 292 + row * 104;
+    const w = 106;
+    const h = 97;
     const hover = hoverId === `plate:${i}`;
     ctx.save();
-    roundRectPath(ctx, x, y, w, h, 12);
+    roundRectPath(ctx, x, y, w, h, 10);
     ctx.clip();
-    drawBackdrop(ctx, scene, x, y, w, 62);
+    drawBackdrop(ctx, scene, x, y, w, 50);
     ctx.fillStyle = hover ? '#fff3cf' : '#fdf6e0';
-    ctx.fillRect(x, y + 62, w, h - 62);
+    ctx.fillRect(x, y + 50, w, h - 50);
     ctx.restore();
-    roundRectPath(ctx, x, y, w, h, 12);
-    ctx.strokeStyle = i === daily ? CORAL : GOLD;
+    roundRectPath(ctx, x, y, w, h, 10);
+    ctx.strokeStyle = i === daily ? CORAL : scene.id >= 29 ? '#fb7185' : GOLD;
     ctx.lineWidth = i === daily ? 3.5 : 2;
     ctx.stroke();
     ctx.fillStyle = 'rgba(8,51,43,0.88)';
-    roundRectPath(ctx, x + 6, y + 6, 44, 24, 12);
+    roundRectPath(ctx, x + 5, y + 5, 38, 21, 10);
     ctx.fill();
     ctx.fillStyle = PAPER;
-    ctx.font = '900 15px Georgia, serif';
+    ctx.font = '900 13px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`#${scene.id}`, x + 28, y + 23);
-    if (i === daily) {
+    ctx.fillText(`#${scene.id}`, x + 24, y + 20);
+    if (scene.id >= 29) drawNewRibbon(ctx, x + w - 58, y + 5);
+    else if (i === daily) {
       ctx.fillStyle = CORAL;
-      ctx.font = '900 13px Georgia, serif';
+      ctx.font = '900 11px Georgia, serif';
       ctx.textAlign = 'right';
-      ctx.fillText('DAILY', x + w - 12, y + 22);
+      ctx.fillText('DAILY', x + w - 8, y + 19);
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = INK;
-    ctx.font = '900 13.5px Georgia, serif';
-    const name = scene.name.length > 25 ? `${scene.name.slice(0, 24)}…` : scene.name;
-    ctx.fillText(name, x + 9, y + 80);
+    ctx.font = '900 11px Georgia, serif';
+    const name = scene.name.length > 18 ? `${scene.name.slice(0, 17)}…` : scene.name;
+    ctx.fillText(name, x + 7, y + 66);
     const earned = game.stats.plateStars[scene.id] || 0;
-    ctx.font = '700 13px Georgia, serif';
+    ctx.font = '700 11.5px Georgia, serif';
     ctx.fillStyle = '#5a6e63';
-    ctx.fillText(`${scene.forgeries} forgeries · ${'★'.repeat(sceneStars(scene))}`, x + 9, y + 97);
+    ctx.fillText(`${scene.forgeries} forgeries`, x + 7, y + 83);
+    drawDifficultyPips(ctx, sceneStars(scene), x + 62, y + 79);
     if (earned) {
       ctx.fillStyle = '#b97e10';
       ctx.textAlign = 'right';
-      ctx.fillText('★'.repeat(earned), x + w - 9, y + 97);
+      ctx.font = '700 11px Georgia, serif';
+      ctx.fillText('★'.repeat(earned), x + w - 7, y + 93);
     }
     buttons.push({ id: `plate:${i}`, x, y, w, h });
   });
 }
 
 /** Cleared-plate celebration (or the Blitz clock running dry). */
-export function drawWin(ctx, game, season, buttons) {
+export function drawWin(ctx, game, season, buttons, time = 0) {
   stageBackground(ctx);
+  if ((game.winResult || {}).cleared !== false) {
+    drawCelebration(ctx, time, game.stats.settings.reducedMotion);
+  }
   const result = game.winResult || {};
   const cleared = result.cleared !== false;
   ctx.textAlign = 'center';
@@ -178,71 +191,87 @@ export function drawWin(ctx, game, season, buttons) {
     ctx.fillText(scaleLine(), 640, 478);
   }
 
+  const summary = result.summaryLines || [];
+  ctx.font = '700 19px Georgia, serif';
+  ctx.fillStyle = 'rgba(253,246,224,0.92)';
+  summary.forEach((line, i) => ctx.fillText(line, 640, 512 + i * 26));
+
   const hoverId = game.hoverId;
-  drawButton(ctx, buttons, 'next', 250, 520, 240, 56, 'Next Plate →', { hoverId, active: true, fontSize: 21 });
-  drawButton(ctx, buttons, 'replay', 514, 520, 200, 56, 'Replay', { hoverId, fontSize: 21 });
-  drawButton(ctx, buttons, 'almanac', 738, 520, 200, 56, 'Almanac', { hoverId, fontSize: 21 });
-  drawButton(ctx, buttons, 'map', 962, 520, 200, 56, 'Atlas Map', { hoverId, fontSize: 21 });
-  ctx.font = '16px Georgia, serif';
-  ctx.fillStyle = 'rgba(253,246,224,0.7)';
-  ctx.fillText('Enter for the next plate · Esc for the atlas', 640, 616);
+  drawButton(ctx, buttons, 'next', 250, 566, 240, 52, 'Next Plate →', { hoverId, active: true, fontSize: 21 });
+  drawButton(ctx, buttons, 'replay', 514, 566, 200, 52, 'Replay', { hoverId, fontSize: 21 });
+  drawButton(ctx, buttons, 'almanac', 738, 566, 200, 52, 'Almanac', { hoverId, fontSize: 21 });
+  drawButton(ctx, buttons, 'map', 962, 566, 200, 52, 'Atlas Map', { hoverId, fontSize: 21 });
+  drawCensusBadges(ctx, SCENES, FORGERY_KINDS, MODES, ACHIEVEMENTS, 640, 672, 0.78);
 }
 
-/** Almanac: medal cabinet, the twelve tricks, and lifetime numbers. */
+/** Almanac: 40-medal cabinet, the fourteen tricks, lifetime numbers. */
 export function drawAlmanac(ctx, game, buttons) {
   stageBackground(ctx);
   ctx.textAlign = 'left';
   ctx.fillStyle = PAPER;
   ctx.font = '900 34px Georgia, serif';
-  ctx.fillText('The Curator’s Almanac', 36, 140);
+  ctx.fillText('The Curator’s Almanac', 36, 136);
   ctx.font = '700 17px Georgia, serif';
   ctx.fillStyle = GOLD_LIGHT;
   const s = game.stats;
+  const next = nextMedal(ACHIEVEMENTS, s);
   ctx.fillText(
-    `${s.totalFinds} forgeries found · ${Object.keys(s.plateStars).length}/28 plates cleared · ${s.totalStars} stars · score ${s.totalScore}`,
-    36, 168,
+    `${s.totalFinds}/404 forgeries found · ${Object.keys(s.plateStars).length}/44 plates cleared · ${s.totalStars} stars · score ${s.totalScore}`
+    + (next ? ` · next medal: ${next.icon} ${next.name} (${medalProgress(next, s).have}/${next.goal})` : ' · every medal earned!'),
+    36, 162,
   );
 
   const earned = new Set(earnedAchievements(s).map((a) => a.id));
   ACHIEVEMENTS.forEach((medal, i) => {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
-    const x = 36 + col * 196;
-    const y = 188 + row * 80;
+    const col = i % 5;
+    const row = Math.floor(i / 5);
+    const x = 36 + col * 162;
+    const y = 178 + row * 57;
     const has = earned.has(medal.id);
-    roundRectPath(ctx, x, y, 186, 70, 12);
+    roundRectPath(ctx, x, y, 154, 50, 10);
     ctx.fillStyle = has ? '#fdf6e0' : 'rgba(14,79,67,0.75)';
     ctx.fill();
     ctx.strokeStyle = has ? GOLD_LIGHT : 'rgba(201,151,63,0.5)';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.font = '26px Georgia, serif';
+    ctx.font = '21px Georgia, serif';
     ctx.fillStyle = has ? '#b97e10' : 'rgba(253,246,224,0.4)';
-    ctx.fillText(medal.icon, x + 12, y + 36);
-    ctx.font = '900 15px Georgia, serif';
-    ctx.fillStyle = has ? INK : 'rgba(253,246,224,0.75)';
-    ctx.fillText(medal.name, x + 46, y + 28);
-    ctx.font = '12.5px Georgia, serif';
+    ctx.fillText(medal.icon, x + 9, y + 30);
+    ctx.font = '900 12.5px Georgia, serif';
+    ctx.fillStyle = has ? INK : 'rgba(253,246,224,0.78)';
+    const name = medal.name.length > 20 ? `${medal.name.slice(0, 19)}…` : medal.name;
+    ctx.fillText(name, x + 38, y + 21);
+    ctx.font = '11px Georgia, serif';
     ctx.fillStyle = has ? '#5a6e63' : 'rgba(253,246,224,0.55)';
-    wrapText(ctx, medal.blurb, x + 46, y + 48, 132, 15);
+    const blurb = medal.blurb.length > 24 ? `${medal.blurb.slice(0, 23)}…` : medal.blurb;
+    ctx.fillText(blurb, x + 38, y + 37);
+    // Progress bar along the card foot.
+    const frac = medalProgress(medal, s).fraction;
+    ctx.fillStyle = 'rgba(201,151,63,0.3)';
+    ctx.fillRect(x + 8, y + 43, 138, 4);
+    ctx.fillStyle = GOLD_LIGHT;
+    ctx.fillRect(x + 8, y + 43, 138 * frac, 4);
   });
 
-  const kx = 852;
+  const kx = 866;
   ctx.fillStyle = PAPER;
-  ctx.font = '900 24px Georgia, serif';
-  ctx.fillText('The Forger’s 12 Tricks', kx, 140);
+  ctx.font = '900 23px Georgia, serif';
+  ctx.fillText('The Forger’s 14 Tricks', kx, 136);
   FORGERY_KINDS.forEach((kind, i) => {
-    const y = 172 + i * 40;
+    const y = 164 + i * 34;
     ctx.fillStyle = GOLD_LIGHT;
-    ctx.font = '900 17px Georgia, serif';
+    ctx.font = '900 15.5px Georgia, serif';
     ctx.fillText(`${i + 1}. ${kind.label}`, kx, y);
     ctx.fillStyle = 'rgba(253,246,224,0.8)';
-    ctx.font = '14px Georgia, serif';
-    ctx.fillText(kind.blurb, kx, y + 19);
+    ctx.font = '12.5px Georgia, serif';
+    ctx.fillText(kind.blurb, kx, y + 16);
   });
 
   drawButton(ctx, buttons, 'map', 36, 652, 240, 48, '← Atlas Map', { hoverId: game.hoverId, fontSize: 19 });
   drawButton(ctx, buttons, 'tutorial', 292, 652, 240, 48, 'How to Play', { hoverId: game.hoverId, fontSize: 19 });
+  ctx.font = '700 16px Georgia, serif';
+  ctx.fillStyle = GOLD_LIGHT;
+  ctx.fillText(scaleLine(), 560, 682);
 }
 
 /** Pause card with settings toggles. */
