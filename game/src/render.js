@@ -11,6 +11,7 @@ import { drawForeground } from './foreground.js';
 import { drawMarker } from './juice.js';
 import { PANEL_LEFT, PANEL_RIGHT } from './layout.js';
 import { currentMode } from './state.js';
+import { drawExpeditionChip } from './expeditions.js';
 
 const REPAINTS = ['#e63946', '#4361ee', '#ffb703', '#7209b7', '#06d6a0', '#fb7185', '#f4f1de'];
 
@@ -177,6 +178,7 @@ export function drawPlates(ctx, game, season, time) {
     ctx.stroke();
     ctx.restore();
   }
+  drawExpeditionChip(ctx, game);
 }
 
 /** A brass lens that repaints the plate beneath it at 1.9× zoom. */

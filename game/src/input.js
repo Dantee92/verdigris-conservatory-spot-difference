@@ -52,6 +52,11 @@ export function attachInput(canvas, viewRef, handlers) {
   });
 }
 
+/** The Weekly Expeditions panel key: Q opens and closes the noticeboard. */
+export function isExpeditionKey(key) {
+  return key === 'q' || key === 'Q';
+}
+
 /** Move the keyboard reticle; returns true when the key was consumed. */
 export function moveReticle(game, key) {
   const step = 0.035;

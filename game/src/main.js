@@ -9,7 +9,12 @@ import { drawHeader, drawSceneStrip, drawFooter } from './hud.js';
 import { drawPlates } from './render.js';
 import { drawMap, drawWin, drawAlmanac, drawPause } from './screens.js';
 import { drawTutorial } from './tutorial.js';
-import { attachInput, panelAt, forgeryStagePoint, moveReticle } from './input.js';
+import { attachInput, panelAt, forgeryStagePoint, moveReticle, isExpeditionKey } from './input.js';
+import {
+  createExpeditions, recordExpeditionEvent, claimExpeditionReward,
+  claimAllExpeditionRewards, toggleExpeditions, drawExpeditionButton,
+  drawExpeditionsPanel, drawExpeditionToast,
+} from './expeditions.js';
 import { updateJuice, drawJuice, spawnBurst, spawnFloater, startHintPulse, shakeOffset } from './juice.js';
 import { fitStage, drawButton, inside, STAGE_W, STAGE_H, PANEL_LEFT, PANEL_RIGHT } from './layout.js';
 import { SCENES } from './scenes.js';
@@ -32,6 +37,7 @@ let pendingWinAt = null;
 let lastTickSecond = -1;
 
 setupShot(game, window.location.search);
+createExpeditions(game);
 setSoundEnabled(game.stats.settings.sound);
 
 function season() {
@@ -118,6 +124,16 @@ function finishPlate(cleared) {
     summaryLines = relaySummary(game.relay);
   }
 
+  if (cleared) {
+    const expedition = recordExpeditionEvent(game, {
+      type: 'win', mode: game.modeId, misses: game.misses,
+      hintsUsed: game.hintsUsed, seconds: game.elapsed, stars,
+      sceneId: game.scene.id,
+    });
+    for (const quest of expedition.completed) {
+      summaryLines.push(`⚑ Expedition complete: ${quest.title} (+${quest.reward.points} pts — press Q to claim)`);
+    }
+  }
   game.winResult = {
     cleared,
     stars,
@@ -137,6 +153,10 @@ function doMark(panel, nx, ny, point) {
   const mirror = currentMode(game).mirror;
   if (result.hit) {
     playFind(game.combo);
+    recordExpeditionEvent(game, {
+      type: 'find', kind: result.forgery.kind, combo: game.combo,
+      mode: game.modeId, panel,
+    });
     for (const side of [0, 1]) {
       const p = forgeryStagePoint(result.forgery, side, mirror);
       spawnBurst(game.juice, p.x, p.y, [game.scene.palette[7], game.scene.palette[8], '#f2b134', '#ffffff']);
@@ -202,6 +222,14 @@ function handleButton(id) {
     announce(`${currentMode(game).name} selected. Choose a plate.`);
     return;
   }
+  if (id.startsWith('expedition-claim:')) {
+    const reward = claimExpeditionReward(game, id.slice('expedition-claim:'.length));
+    if (reward) {
+      game.message = `⚑ Expedition reward claimed: +${reward.points} pts${reward.hints ? `, +${reward.hints} hint` : ''}.`;
+      announce(game.message);
+    }
+    return;
+  }
   if (id.startsWith('plate:')) {
     if (game.modeId === 'marathon') {
       beginMarathon();
@@ -211,6 +239,16 @@ function handleButton(id) {
     return;
   }
   switch (id) {
+    case 'expeditions': toggleExpeditions(game, true); break;
+    case 'expeditions-close': toggleExpeditions(game, false); break;
+    case 'expedition-claim-all': {
+      const payout = claimAllExpeditionRewards(game);
+      if (payout.count) {
+        game.message = `⚑ ${payout.count} expedition rewards claimed: +${payout.points} pts${payout.hints ? `, +${payout.hints} hints` : ''}.`;
+        announce(game.message);
+      }
+      break;
+    }
     case 'daily':
       startDaily(game);
       pendingWinAt = null;
@@ -259,11 +297,14 @@ function handlePress(point) {
   const buttons = [...game.buttons].reverse();
   for (const button of buttons) {
     if (inside(point, button)) {
+      // While the expedition noticeboard is up, only its own buttons
+      // answer — plates and tools beneath the dim stay untouched.
+      if (game.expeditionsOpen && !button.id.startsWith('expedition')) return;
       handleButton(button.id);
       return;
     }
   }
-  if (game.overlay) return;
+  if (game.overlay || game.expeditionsOpen) return;
   const hit = panelAt(point);
   if (hit) doMark(hit.panel, hit.nx, hit.ny, point);
 }
@@ -281,6 +322,15 @@ function handleKey(event) {
   ensureAudio();
   if (game.overlay === 'tutorial' && (key === 'Escape' || key === 'Enter')) {
     game.overlay = null;
+    return;
+  }
+  if (isExpeditionKey(key)) {
+    toggleExpeditions(game);
+    announce(game.expeditionsOpen ? 'Weekly Expeditions open.' : 'Weekly Expeditions closed.');
+    return;
+  }
+  if (game.expeditionsOpen) {
+    if (key === 'Escape') toggleExpeditions(game, false);
     return;
   }
   if (key === 'm' || key === 'M') {
@@ -376,6 +426,7 @@ function frame() {
     drawFooter(ctx, game, game.buttons);
   } else if (game.screen === 'map') {
     drawMap(ctx, game, season(), game.buttons);
+    drawExpeditionButton(ctx, game, game.buttons);
   } else if (game.screen === 'win') {
     drawWin(ctx, game, season(), game.buttons, time);
   } else if (game.screen === 'almanac') {
@@ -385,6 +436,8 @@ function frame() {
   if (game.screen === 'play') drawBanner(ctx, game.banner, time);
   if (game.overlay === 'tutorial') drawTutorial(ctx, game.buttons, game.hoverId, drawButton);
   if (game.overlay === 'pause') drawPause(ctx, game, game.buttons);
+  drawExpeditionToast(ctx, game, time);
+  drawExpeditionsPanel(ctx, game, game.buttons);
   ctx.restore();
 
   requestAnimationFrame(frame);

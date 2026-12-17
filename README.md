@@ -57,6 +57,11 @@ curator's codex quotes a field-guide lesson after every find.
   with every find. Mark only where the baton stands: a real forgery on
   the wrong panel is a fumble (−3s, combo broken). 150 seconds, +6s per
   clean pass, streak bonuses for perfect alternation.
+- **Weekly Expeditions** — twelve standing orders pinned to the noticeboard
+  every Monday (map button or Q): seal sixty forgeries, know ten forgery
+  kinds, clear plates clean, hintless, swiftly, against the clock and deep
+  in the Crown Wing. Finished orders pay expedition points and spare hints
+  when claimed; progress persists across visits and resets each ISO week.
 
 The conservatory also re-glazes itself with the seasons — spring petals,
 summer sun-motes, autumn leaves, winter snow — each with its own event
